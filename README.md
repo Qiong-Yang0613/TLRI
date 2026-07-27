@@ -1,48 +1,87 @@
-# TLRI: A Derivatization-Agnostic Framework for Accurate Multi-Phase Retention Index Prediction
+# RI Predictor
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+A desktop application for predicting Retention Index (RI) using graph neural network (GNN) models.
 
-This repository contains the official implementation of **TLRI** (Transfer Learning-based Retention Index), a deep learning framework designed for high-precision gas chromatographic Kováts retention index (RI) prediction across multiple stationary phases.
+## Features
 
-## 🌟 Key Features
+- Load an input CSV file containing SMILES strings
+- Configure SNP, SP, and SSNP model directories
+- Preview input data before prediction
+- Display prediction results in a table
+- Runtime logging
+- Append predictions to the input CSV and save
 
-- **Derivatization-Agnostic**: Natively supports both native and derivatized (e.g., TMS, TBDMS) molecules without requiring explicit structural labeling.
-- **Multi-Phase Support**: Capable of predicting RI for three common stationary phases: 
-  - Semi-standard non-polar (**SSNP**)
-  - Standard non-polar (**SNP**)
-  - Standard polar (**SP**)
-- **Hybrid Architecture**: Combines **AttentiveFP** (Graph Neural Network) with expert-engineered global descriptors (Morgan fingerprints, RDKit descriptors, and fragment-based descriptors).
-- **Transfer Learning Strategy**: Leverages pre-training on a large-scale SSNP dataset (~120,000 entries) and fine-tuning on SNP/SP phases to overcome data scarcity.
-- **Uncertainty & Interpretability**: Includes MC Dropout for predictive uncertainty quantification and Integrated Gradients (IG) for atom-level structural attribution.
+## Repository Structure
 
-## 🏗️ Model Architecture
+```
+.
+├── ri_gui.py              # Main GUI entry point
+├── ri_predictor.py        # Core prediction logic used by the GUI
+├── train.py               # Training pipeline (SSNP pre-training + SNP/SP transfer learning)
+├── predict.py             # Standalone prediction script (single model or ensemble)
+├── models.py              # AMGN + HGF model definitions
+├── data_utils.py          # Chemical feature extraction and graph caching
+├── train_utils.py         # Training, evaluation, and result saving helpers
+├── SNP_model/             # SNP model weights (one fold)
+├── SP_model/              # SP model weights (one fold)
+├── SSNP_model/            # SSNP model weights
+├── requirements.txt       # Python dependencies
+└── ri_icon.ico            # Application icon
+```
 
-The TLRI model fuses local structural motifs extracted by a GNN with macro-physicochemical descriptors. This hybrid representation is then processed through a Multi-Layer Perceptron (MLP) to output the final RI value.
+## Installation
 
+```bash
+python -m venv venv
+venv\Scripts\activate      # Windows
+# source venv/bin/activate # Linux/macOS
 
-## 📂 Repository Structure
+pip install -r requirements.txt
+```
 
-- `train.py`: Script for model pre-training and phase-specific fine-tuning.
-- `predict.py`: Script for inference using trained models.
-- `Confidence_Interpretability.py`: Implementation of MC Dropout and Integrated Gradients for reliability and transparency.
-- `data/`: Directory containing curated datasets (SSNP, SNP, SP).
-- `extra test set information.csv`: The independent benchmark test set (n=500).
-- `LICENSE`: Apache-2.0 license.
+## Run the GUI
 
-## 🚀 Getting Started
+```bash
+python ri_gui.py
+```
 
-### Prerequisites
+## Train Models
 
-- Python 3.8+
+```bash
+# Stage 1: pre-train the SSNP base model
+python train.py --run_pretrain --dataset BOTH
+
+# Stage 2/3: fine-tune on SNP and/or SP datasets
+python train.py --dataset BOTH
+```
+
+Run `python train.py --help` to see all available options.
+
+## Run Standalone Prediction
+
+```bash
+# Single model
+python predict.py --input_csv input.csv --checkpoint SNP_model/snp_model_fold_1.pth
+
+# Ensemble from a directory
+python predict.py --input_csv input.csv --checkpoint_dir SNP_model
+```
+
+## Usage
+
+1. Run `python ri_gui.py`.
+2. Select an input CSV file that contains a `SMILES` column.
+3. Choose an output CSV file path.
+4. Select the corresponding model directories (auto-detected by default).
+5. Click the prediction button and wait for the results.
+
+## Dependencies
+
+- Python 3.10+
 - PyTorch
 - PyTorch Geometric
-- RDKit (v2023.03.2 or later)
-- Scikit-learn, Pandas, Numpy
-
-### Usage
-
-#### 1. Prediction
-To predict RI values for your molecules (SMILES format):
-```bash
-python predict.py --input your_molecules.csv --phase SNP
+- RDKit
+- pandas / numpy
+- scikit-learn
+- matplotlib
+- PyInstaller (optional, for building an executable)
